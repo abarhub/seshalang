@@ -1,4 +1,4 @@
-use super::*;   // accès à tout le module parent, y compris le privé
+use super::*; // accès à tout le module parent, y compris le privé
 use crate::basic::struct_basic::AstInstruction::AstAppelMethode;
 
 #[test]
@@ -273,5 +273,63 @@ fn test_parser_input4() {
             true,
             false
         )]
+    );
+}
+
+#[test]
+fn test_parser_for() {
+    let fichier = "for i=1 to 5\nprint a\nnext".to_string();
+    let liste_tokens = lexer(fichier).unwrap();
+    let ast = parsing_programme(liste_tokens).unwrap();
+
+    assert_eq!(
+        ast.liste_instructions,
+        vec![
+            AstAffectation("i".to_string(), AstNombreInteger(1)),
+            AstAffectation("_step1".to_string(), AstNombreInteger(1)),
+            AstInstrLabel(AstLabel("_for_debut1".to_string())),
+            AstIf(
+                AstOperateurBinaire(
+                    Inferieur,
+                    Rc::new(AstIdentifiant("_step1".to_string())),
+                    Rc::new(AstNombreInteger(0))
+                ),
+                AstLabel("_for_inf1".to_string())
+            ),
+            AstIf(
+                AstOperateurBinaire(
+                    Superieur,
+                    Rc::new(AstIdentifiant("i".to_string())),
+                    Rc::new(AstNombreInteger(5))
+                ),
+                AstLabel("_for_fin1".to_string())
+            ),
+            AstGoto(AstLabel("_for_suite1".to_string())),
+            AstInstrLabel(AstLabel("_for_inf1".to_string())),
+            AstIf(
+                AstOperateurBinaire(
+                    Inferieur,
+                    Rc::new(AstIdentifiant("i".to_string())),
+                    Rc::new(AstNombreInteger(5))
+                ),
+                AstLabel("_for_fin1".to_string())
+            ),
+            AstInstrLabel(AstLabel("_for_suite1".to_string())),
+            AstAppelMethode(
+                "print".to_string(),
+                vec![AstIdentifiant("a".to_string())],
+                vec![]
+            ),
+            AstAffectation(
+                "i".to_string(),
+                AstOperateurBinaire(
+                    Plus,
+                    Rc::new(AstIdentifiant("i".to_string())),
+                    Rc::new(AstIdentifiant("_step1".to_string()))
+                )
+            ),
+            AstGoto(AstLabel("_for_debut1".to_string())),
+            AstInstrLabel(AstLabel("_for_fin1".to_string()))
+        ]
     );
 }
