@@ -262,43 +262,7 @@ fn parsing_programme(liste_tokens: Vec<Vec<Token>>) -> Result<AstProgramme, Stri
 
         let mut token_iterator = TokenIterator::new(ligne.clone());
 
-        let mut label: Option<AstLabelEnum> = None;
-
-        // le label
-        if token_iterator.est_nombre() {
-            let nombre = token_iterator.next().unwrap();
-            match nombre.clone() {
-                TokenNombre(n16, n32, _, _, type_nombre, _) => {
-                    label = {
-                        match type_nombre {
-                            Entier => Some(AstLabel(n16.to_string())),
-                            Long => Some(AstLabel(n32.to_string())),
-                            _ => {
-                                return Err(format!(
-                                    "token {:?} n'est pas un nombre entier",
-                                    nombre
-                                ));
-                            }
-                        }
-                    }
-                }
-                _ => {
-                    return Err(format!("token {:?} n'est pas un nombre", nombre));
-                }
-            }
-        } else if token_iterator.est_label() {
-            let label_ident = token_iterator.next().unwrap();
-            if let Token::TokenIdentifiant(ident, _) = label_ident {
-                label = Some(AstLabel(ident));
-                let deux_point = token_iterator.next().unwrap();
-                if let Token::TokenSeparateur(DEUXPOINT, _) = deux_point {
-                } else {
-                    return Err(format!("token {:?} n'est pas un deux point", deux_point));
-                }
-            } else {
-                return Err(format!("token {:?} n'est pas un label", label_ident));
-            }
-        }
+        let label=parse_label(&mut token_iterator)?;
 
         // les instructions
         let mut liste_instructions =
@@ -309,6 +273,48 @@ fn parsing_programme(liste_tokens: Vec<Vec<Token>>) -> Result<AstProgramme, Stri
     }
 
     Ok(programme)
+}
+
+fn parse_label(token_iterator: &mut TokenIterator) -> Result<Option<AstLabelEnum>, String>{
+    let mut label: Option<AstLabelEnum> = None;
+
+    // le label
+    if token_iterator.est_nombre() {
+        let nombre = token_iterator.next().unwrap();
+        match nombre.clone() {
+            TokenNombre(n16, n32, _, _, type_nombre, _) => {
+                label = {
+                    match type_nombre {
+                        Entier => Some(AstLabel(n16.to_string())),
+                        Long => Some(AstLabel(n32.to_string())),
+                        _ => {
+                            return Err(format!(
+                                "token {:?} n'est pas un nombre entier",
+                                nombre
+                            ));
+                        }
+                    }
+                }
+            }
+            _ => {
+                return Err(format!("token {:?} n'est pas un nombre", nombre));
+            }
+        }
+    } else if token_iterator.est_label() {
+        let label_ident = token_iterator.next().unwrap();
+        if let Token::TokenIdentifiant(ident, _) = label_ident {
+            label = Some(AstLabel(ident));
+            let deux_point = token_iterator.next().unwrap();
+            if let Token::TokenSeparateur(DEUXPOINT, _) = deux_point {
+            } else {
+                return Err(format!("token {:?} n'est pas un deux point", deux_point));
+            }
+        } else {
+            return Err(format!("token {:?} n'est pas un label", label_ident));
+        }
+    }
+
+    Ok(label)
 }
 
 fn parse_instruction(
