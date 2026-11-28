@@ -333,3 +333,93 @@ fn test_parser_for() {
         ]
     );
 }
+
+#[test]
+fn test_parser_for2() {
+    let fichier = "for i=1 to 5\nfor j=1 to 5\nprint a\nnext\nnext".to_string();
+    let liste_tokens = lexer(fichier).unwrap();
+    let ast = parsing_programme(liste_tokens).unwrap();
+
+    assert_eq!(
+        ast.liste_instructions,
+        vec![
+            AstAffectation("i".to_string(), AstNombreInteger(1)),
+            AstAffectation("_step2".to_string(), AstNombreInteger(1)),
+            AstInstrLabel(AstLabel("_for_debut2".to_string())),
+            AstIf(
+                AstOperateurBinaire(
+                    Inferieur,
+                    Rc::new(AstIdentifiant("_step2".to_string())),
+                    Rc::new(AstNombreInteger(0))
+                ),
+                AstLabel("_for_inf2".to_string())
+            ),
+            AstIf(
+                AstOperateurBinaire(Superieur, Rc::new(AstIdentifiant("i".to_string())), Rc::new(AstNombreInteger(5))),
+                AstLabel("_for_fin2".to_string())
+            ),
+            AstGoto(AstLabel("_for_suite2".to_string())),
+            AstInstrLabel(AstLabel("_for_inf2".to_string())),
+            AstIf(
+                AstOperateurBinaire(
+                    Inferieur,
+                    Rc::new(AstIdentifiant("i".to_string())),
+                    Rc::new(AstNombreInteger(5))
+                ),
+                AstLabel("_for_fin2".to_string())
+            ),
+            AstInstrLabel(AstLabel("_for_suite2".to_string())),
+            AstAffectation("j".to_string(), AstNombreInteger(1)),
+            AstAffectation("_step1".to_string(), AstNombreInteger(1)),
+            AstInstrLabel(AstLabel("_for_debut1".to_string())),
+            AstIf(
+                AstOperateurBinaire(
+                    Inferieur,
+                    Rc::new(AstIdentifiant("_step1".to_string())),
+                    Rc::new(AstNombreInteger(0))
+                ),
+                AstLabel("_for_inf1".to_string())
+            ),
+            AstIf(
+                AstOperateurBinaire(
+                    Superieur,
+                    Rc::new(AstIdentifiant("j".to_string())),
+                    Rc::new(AstNombreInteger(5))
+                ),
+                AstLabel("_for_fin1".to_string())
+            ),
+            AstGoto(AstLabel("_for_suite1".to_string())),
+            AstInstrLabel(AstLabel("_for_inf1".to_string())),
+            AstIf(
+                AstOperateurBinaire(
+                    Inferieur,
+                    Rc::new(AstIdentifiant("j".to_string())),
+                    Rc::new(AstNombreInteger(5))
+                ),
+                AstLabel("_for_fin1".to_string())
+            ),
+            AstInstrLabel(AstLabel("_for_suite1".to_string())),
+            AstAffectation(
+                "j".to_string(),
+                AstOperateurBinaire(
+                    Plus,
+                    Rc::new(AstIdentifiant("j".to_string())),
+                    Rc::new(AstIdentifiant("_step1".to_string()))
+                )
+            ),
+            AstGoto(AstLabel("_for_debut1".to_string())),
+            AstInstrLabel(AstLabel("_for_fin1".to_string())),
+            AstAppelMethode("print".to_string(), vec![AstIdentifiant("a".to_string())], vec![]),
+            AstAffectation(
+                "i".to_string(),
+                AstOperateurBinaire(
+                    Plus,
+                    Rc::new(AstIdentifiant("i".to_string())),
+                    Rc::new(AstIdentifiant("_step2".to_string()))
+                )
+            ),
+            AstGoto(AstLabel("_for_debut2".to_string())),
+            AstInstrLabel(AstLabel("_for_fin2".to_string()))
+        ]
+    );
+}
