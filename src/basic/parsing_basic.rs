@@ -311,6 +311,8 @@ fn parsing_liste_instruction(
             //let mut iter = v.iter();
             // let &mut iter = liste_instructions_iter;
 
+            dbg!("avant instruction:", liste_instructions_iter.clone());
+
             let mut liste_instructions2 = parse_instruction(
                 &mut token_iterator2,
                 None,
@@ -318,6 +320,8 @@ fn parsing_liste_instruction(
                 compteur,
             )?;
             liste_instruction_actif.append(&mut liste_instructions2);
+
+            dbg!("apres instruction:", liste_instructions_iter.clone());
         }
     }
 
