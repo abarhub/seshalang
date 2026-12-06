@@ -789,6 +789,50 @@ fn test_parse_execute55() {
     assert_eq!(sortie[0], "Pris, France");
 }
 
+#[test]
+fn test_parse_execute56() {
+    let fichier = "FOR i% = 1 TO 3
+                              print i%
+                              next
+                              print \"fin\""
+        .to_string();
+    let sortie = exec(fichier);
+    assert_eq!(sortie.len(), 4);
+    assert_eq!(sortie[0], " 1 ");
+    assert_eq!(sortie[1], " 2 ");
+    assert_eq!(sortie[2], " 3 ");
+    assert_eq!(sortie[3], "fin");
+}
+
+
+#[test]
+fn test_parse_execute57() {
+    let fichier = "FOR i% = 1 TO 3
+                              for j%= 1 to 3
+                                a%=i%*10+j%
+                                print a%
+                              next
+                              print \"fin boucle\"
+                              next
+                              print \"fin\""
+        .to_string();
+    let sortie = exec(fichier);
+    assert_eq!(sortie.len(), 13);
+    assert_eq!(sortie[0], " 11 ");
+    assert_eq!(sortie[1], " 12 ");
+    assert_eq!(sortie[2], " 13 ");
+    assert_eq!(sortie[3], "fin boucle");
+    assert_eq!(sortie[4], " 21 ");
+    assert_eq!(sortie[5], " 22 ");
+    assert_eq!(sortie[6], " 23 ");
+    assert_eq!(sortie[7], "fin boucle");
+    assert_eq!(sortie[8], " 31 ");
+    assert_eq!(sortie[9], " 32 ");
+    assert_eq!(sortie[10], " 33 ");
+    assert_eq!(sortie[11], "fin boucle");
+    assert_eq!(sortie[12], "fin");
+}
+
 fn exec(fichier: String) -> Vec<String> {
     let mut sortie = Sortie::new(false);
     let programme = parse_basic(fichier).unwrap();
