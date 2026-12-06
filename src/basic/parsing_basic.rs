@@ -925,7 +925,7 @@ fn parse_for(
     if let Some(mot_cle_retourne) = tmp.1
         && mot_cle_retourne == Next
     {
-        liste_instructions_iter.next();
+        //liste_instructions_iter.next();
     } else {
         dbg!(
             "erreur next",

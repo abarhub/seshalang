@@ -399,6 +399,7 @@ fn test_parser_for2() {
                 AstLabel("_for_fin1".to_string())
             ),
             AstInstrLabel(AstLabel("_for_suite1".to_string())),
+            AstAppelMethode("print".to_string(), vec![AstIdentifiant("a".to_string())], vec![]),
             AstAffectation(
                 "j".to_string(),
                 AstOperateurBinaire(
@@ -409,7 +410,6 @@ fn test_parser_for2() {
             ),
             AstGoto(AstLabel("_for_debut1".to_string())),
             AstInstrLabel(AstLabel("_for_fin1".to_string())),
-            AstAppelMethode("print".to_string(), vec![AstIdentifiant("a".to_string())], vec![]),
             AstAffectation(
                 "i".to_string(),
                 AstOperateurBinaire(
