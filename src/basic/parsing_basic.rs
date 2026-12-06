@@ -1,4 +1,6 @@
-use crate::basic::lexer_basic::Token::TokenNombre;
+use crate::basic::lexer_basic::Token::{
+    TokenChaine, TokenIdentifiant, TokenMotReserve, TokenNombre, TokenSeparateur,
+};
 use crate::basic::lexer_basic::TypeMotCle::{
     As, Cls, Color, Defdbl, Defint, Deflng, Defsng, Defstr, Dim, Do, Double, Else, ElseIf, End,
     For, Goto, If, Input, Integer, Locate, Loop, Mid, Next, Step, StringMC, Then, To, Until, Wend,
@@ -34,7 +36,7 @@ use std::slice::Iter;
 
 const DEBUG_PRINT: bool = false;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct TokenIterator {
     liste_tokens: Vec<Token>,
     index: i32,
@@ -262,7 +264,7 @@ fn parsing_programme(liste_tokens: Vec<Vec<Token>>) -> Result<AstProgramme, Stri
 
         let mut token_iterator = TokenIterator::new(ligne.clone());
 
-        let label=parse_label(&mut token_iterator)?;
+        let label = parse_label(&mut token_iterator)?;
 
         // les instructions
         let mut liste_instructions =
@@ -275,7 +277,87 @@ fn parsing_programme(liste_tokens: Vec<Vec<Token>>) -> Result<AstProgramme, Stri
     Ok(programme)
 }
 
-fn parse_label(token_iterator: &mut TokenIterator) -> Result<Option<AstLabelEnum>, String>{
+fn parsing_liste_instruction(
+    mut liste_instructions_iter: &mut Iter<Vec<Token>>,
+    compteur: &mut Compteur,
+    mot_cle: TypeMotCle,
+) -> Result<(Vec<AstInstruction>, Option<TypeMotCle>), String> {
+    let mut liste_instruction_actif: Vec<AstInstruction> = vec![];
+    let mut mot_cle_retourne = None;
+    let mut nb_parcourt = 0;
+
+    dbg!(
+        "debut parsing_liste_instruction",
+        //liste_instructions_iter.clone(),
+        debug_iter(liste_instructions_iter.clone())
+    );
+
+    while let Some(ligne) = liste_instructions_iter.next() {
+        let mut token_iterator2 = TokenIterator::new(ligne.clone());
+
+        nb_parcourt += 1;
+
+        dbg!("token:", token_iterator2.clone());
+
+        if token_iterator2.est_mot_cle(mot_cle.clone()) {
+            mot_cle_retourne = Some(mot_cle.clone());
+
+            dbg!("mot_cle:", mot_cle.clone());
+
+            break;
+        } else {
+            // les intructions
+            let v: Vec<Vec<Token>> = vec![];
+            //let mut iter = v.iter();
+            // let &mut iter = liste_instructions_iter;
+
+            dbg!("avant instruction:", liste_instructions_iter.clone());
+
+            let mut liste_instructions2 = parse_instruction(
+                &mut token_iterator2,
+                None,
+                &mut liste_instructions_iter,
+                compteur,
+            )?;
+            liste_instruction_actif.append(&mut liste_instructions2);
+
+            dbg!("apres instruction:", liste_instructions_iter.clone());
+        }
+    }
+
+    dbg!("fin nb_parcourt", nb_parcourt);
+
+    dbg!(
+        "fin parsing_liste_instruction",
+        // liste_instructions_iter.clone(),
+        debug_iter(liste_instructions_iter.clone())
+    );
+
+    Ok((liste_instruction_actif, mot_cle_retourne))
+}
+
+fn debug_iter(iter: Iter<Vec<Token>>) -> String {
+    let iter2 = iter
+        .clone()
+        .map(|v| v.iter().map(|t| debug_token(t)).collect::<Vec<String>>())
+        .collect::<Vec<Vec<String>>>();
+    format!("{:?}", iter2)
+}
+
+fn debug_token(token: &Token) -> String {
+    match token {
+        TokenNombre(n16, n32, f32, f64, type_nombre, _) => format!(
+            "TokenNombre({}, {}, {}, {}, {:?})",
+            n16, n32, f32, f64, type_nombre
+        ),
+        TokenIdentifiant(mot_cle, ..) => format!("TokenIdentifiant({})", mot_cle),
+        TokenSeparateur(type_separateur, ..) => format!("TokenSeparateur({:?})", type_separateur),
+        TokenMotReserve(mot_cle, ..) => format!("TokenMotReserve({:?})", mot_cle),
+        TokenChaine(s, _) => format!("TokenChaine({})", s),
+    }
+}
+
+fn parse_label(token_iterator: &mut TokenIterator) -> Result<Option<AstLabelEnum>, String> {
     let mut label: Option<AstLabelEnum> = None;
 
     // le label
@@ -288,10 +370,7 @@ fn parse_label(token_iterator: &mut TokenIterator) -> Result<Option<AstLabelEnum
                         Entier => Some(AstLabel(n16.to_string())),
                         Long => Some(AstLabel(n32.to_string())),
                         _ => {
-                            return Err(format!(
-                                "token {:?} n'est pas un nombre entier",
-                                nombre
-                            ));
+                            return Err(format!("token {:?} n'est pas un nombre entier", nombre));
                         }
                     }
                 }
@@ -324,6 +403,9 @@ fn parse_instruction(
     compteur: &mut Compteur,
 ) -> Result<Vec<AstInstruction>, String> {
     let mut debut_instr = vec![];
+
+    dbg!(token_iterator.len());
+    dbg!(token_iterator.get());
 
     if label.is_some() {
         let instruction = AstInstrLabel(label.unwrap());
@@ -375,6 +457,7 @@ fn parse_instruction(
         debut_instr.append(&mut liste_instr);
         Ok(debut_instr)
     } else if token_iterator.est_mot_cle(For) {
+        dbg!("for instr");
         let mut liste_instr = parse_for(&mut token_iterator, compteur, liste_instructions_iter)?;
         debut_instr.append(&mut liste_instr);
         Ok(debut_instr)
@@ -755,7 +838,7 @@ fn parse_for(
     liste_instructions_iter: &mut Iter<Vec<Token>>,
 ) -> Result<Vec<AstInstruction>, String> {
     let mut debut_instr: Vec<AstInstruction> = vec![];
-    token_iterator.next();
+    let debut = token_iterator.next();
 
     let variable;
 
@@ -802,25 +885,58 @@ fn parse_for(
         exp3 = exp03.0;
     }
 
-    let mut liste_instruction_actif: Vec<AstInstruction> = vec![];
+    // let mut liste_instruction_actif: Vec<AstInstruction> = vec![];
+    //
+    // while let Some(ligne) = liste_instructions_iter.next() {
+    //     let mut token_iterator2 = TokenIterator::new(ligne.clone());
+    //
+    //     if token_iterator2.est_mot_cle(Next) {
+    //         token_iterator2.next();
+    //
+    //         break;
+    //     } else {
+    //         // les intructions
+    //         let v: Vec<Vec<Token>> = vec![];
+    //         let mut iter = v.iter();
+    //
+    //         let mut liste_instructions2 =
+    //             parse_instruction(&mut token_iterator2, None, &mut iter, compteur)?;
+    //         liste_instruction_actif.append(&mut liste_instructions2);
+    //     }
+    // }
 
-    while let Some(ligne) = liste_instructions_iter.next() {
-        let mut token_iterator2 = TokenIterator::new(ligne.clone());
+    dbg!(
+        "liste iter avant parsing instruction",
+        liste_instructions_iter.clone(),
+        debut.clone()
+    );
 
-        if token_iterator2.est_mot_cle(Next) {
-            token_iterator2.next();
+    let tmp = parsing_liste_instruction(liste_instructions_iter, compteur, Next)?;
 
-            break;
-        } else {
-            // les intructions
-            let v: Vec<Vec<Token>> = vec![];
-            let mut iter = v.iter();
+    dbg!(
+        "liste iter apres parsing instruction",
+        liste_instructions_iter.clone(),
+        tmp.clone(),
+        debut.clone()
+    );
 
-            let mut liste_instructions2 =
-                parse_instruction(&mut token_iterator2, None, &mut iter, compteur)?;
-            liste_instruction_actif.append(&mut liste_instructions2);
-        }
+    let mut liste_instruction_actif = tmp.0;
+
+    if let Some(mot_cle_retourne) = tmp.1
+        && mot_cle_retourne == Next
+    {
+        //liste_instructions_iter.next();
+    } else {
+        dbg!(
+            "erreur next",
+            liste_instruction_actif.clone(),
+            liste_instructions_iter.clone(),
+            token_iterator.clone()
+        );
+        return Err(format!("token {:?} n'est pas next", token_iterator.get()));
     }
+
+    dbg!("actif:", liste_instruction_actif.clone());
 
     let no = compteur.next_if();
     let label_debut = AstLabel(format!("_for_debut{}", no).to_string());
